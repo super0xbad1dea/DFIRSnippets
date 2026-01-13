@@ -17,20 +17,15 @@
     To get an overview of all warnings, please scroll upwards to the start of the script.
 .EXAMPLE
    # Windows Defender Live Response
-   # Get unknown and known VPN Browser Extensions
+   # Get Browser Extensions
    run Get-BrowserExtensions.ps1
-.EXAMPLE
-   # Windows Defender Live Response
-   # Get all Browser Extensions (KnownGood, Unknown)
-   run Get-BrowserExtensions.ps1 "-showallextensions"
+
 .NOTES
    no notes
 #>
 
 [CmdletBinding()]
-param (
-    [switch]$ShowAllExtensions = $False
-)
+
 
 $global:FoundExtension = @()
 $global:CounterWarning = 0
@@ -155,18 +150,12 @@ Foreach ($User in $Users) {
     Get-BrowserExtensions "Edge" $User
     Get-BrowserExtensions "Chrome" $User
 }
-if ($FoundExtension.Category -contains "Unknown") {
-    Write-Output "Unknown Extensions"
+Foreach ($Category in ($FoundExtension | Select-Object -ExpandProperty Category -Unique )) {
+    Write-Output "Category $Category"
     Write-Output "----------------------------------------------------"
-    $FoundExtension | where {$_.Category -eq "Unknown"} | fl
+    $FoundExtension | where {$_.Category -eq $Category} | fl
 }
-if(!$ShowAllExtensions) {
-    Write-Output "If you also want to see well-known extensions, run this script with parameter '-ShowAllExtensions'"
-} else {
-    Write-Output "Well-known Extensions"
-    Write-Output "----------------------------------------------------"
-    $FoundExtension | where {$_.Category -eq "KnownGood"} | fl
-}
+
 
 Write-Output "===================================================="
 Write-Output "Statistics"
@@ -174,8 +163,4 @@ Write-Output "----------------------------------------------------"
 Write-Output "Warnings: $($CounterWarning)"
 Write-Output "----------------------------------------------------"
 Write-Output "Extensions:"
-$FoundExtension.Category | Group-Object -NoElement
-Write-Output "----------------------------------------------------"
-if(!(Test-Path $ATPResultsFolder)) {
-    New-Item -ItemType Directory -Path $ATPResultsFolder | Out-Null
-}
+$FoundExtension.Category | Group-Object -NoElement | Select-Object @{Name='Category';Expression={$_.Name}}, Count
